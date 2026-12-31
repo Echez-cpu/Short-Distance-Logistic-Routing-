@@ -1,0 +1,152 @@
+<div class="flex h-full flex-col md:flex-row">
+  <aside
+    class="flex max-h-[55vh] w-full flex-col gap-4 overflow-y-auto border-r border-gray-200 p-5 md:max-h-none md:w-96"
+  >
+    <header>
+      <h1 class="text-xl font-semibold">Tourenplanung</h1>
+      <p class="mt-1 text-sm text-gray-600">
+        CSV mit den Spalten <code>name;strasse;plz;ort</code>. Die erste Adresse ist das Depot.
+        <a class="text-blue-700 underline" href="beispiel-adressen.csv" download>Beispieldatei</a>
+      </p>
+    </header>
+
+    <app-import-panel />
+
+    <label class="flex items-center gap-2 text-sm">
+      <input
+        type="checkbox"
+        [checked]="store.optimize()"
+        [disabled]="!!store.busy()"
+        (change)="setOptimize($any($event.target).checked)"
+      />
+      Reihenfolge optimieren
+    </label>
+
+    @if (store.route(); as tour) {
+      <p class="font-medium">
+        {{ tour.distance / 1000 | number: '1.1-1' }} km, {{ minutes(tour.duration) }} Min. Fahrzeit
+      </p>
+      <section class="rounded bg-gray-50 p-3 text-sm">
+        <h2 class="font-medium">Gewichtung der Kurven</h2>
+        <table class="mt-2 w-full text-right tabular-nums">
+          <thead class="text-gray-600">
+            <tr>
+              <th class="text-left font-normal">Ø pro Kurve</th>
+              <th class="font-normal">Fahrzeit</th>
+              <th class="font-normal">künstlich</th>
+              <th class="font-normal">Gewicht</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of turnSummary(); track row.direction) {
+              <tr>
+                <th class="text-left font-normal">{{ row.label }} ({{ row.count }}×)</th>
+                <td>{{ row.duration | number: '1.0-0' }} s</td>
+                <td [class]="'turn-text-' + row.direction">
+                  +{{ row.penalty | number: '1.0-0' }} s
+                </td>
+                <td class="font-medium">{{ row.duration + row.penalty | number: '1.0-0' }} s</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <p class="mt-2 text-gray-600">
+          Der künstliche Zuschlag beeinflusst nur die Routenwahl, nicht die angezeigte Fahrzeit.
+        </p>
+        <label class="mt-2 flex items-center gap-2">
+          <input
+            type="checkbox"
+            [checked]="showTurns()"
+            (change)="showTurns.set($any($event.target).checked)"
+          />
+          Auf der Karte anzeigen
+        </label>
+      </section>
+      <ol class="flex flex-col gap-2">
+        @for (leg of legs(); track $index) {
+          <li class="rounded border border-gray-200">
+            <details>
+              <summary class="cursor-pointer p-3" (click)="show(leg.target.position)">
+                <span class="font-medium">{{ leg.target.label }}. {{ leg.target.name }}</span>
+                <span class="block text-sm text-gray-600">{{ leg.target.address }}</span>
+                <span class="block text-sm text-gray-600">
+                  {{ leg.distance / 1000 | number: '1.1-1' }} km, {{ minutes(leg.duration) }} Min.
+                </span>
+              </summary>
+              <ol class="border-t border-gray-200 text-sm">
+                @for (step of leg.steps; track $index) {
+                  <li>
+                    <button
+                      type="button"
+                      class="flex w-full justify-between gap-3 px-3 py-2 text-left hover:bg-gray-100"
+                      (click)="show(step.location)"
+                    >
+                      <span>
+                        {{ step.instruction }}
+                        @if (step.turnCost.direction; as direction) {
+                          <span class="mt-1 block text-gray-600">
+                            <span [class]="'turn-badge turn-' + direction">
+                              {{ turnLabels[direction] }} +{{
+                                step.turnCost.penalty | number: '1.0-0'
+                              }}
+                              s
+                            </span>
+                            {{ step.turnCost.duration | number: '1.0-0' }} s →
+                            {{ step.turnCost.duration + step.turnCost.penalty | number: '1.0-0' }} s
+                          </span>
+                        }
+                        @if (step.turnCost.unannouncedPenalty >= 5) {
+                          <span class="block text-gray-600">
+                            Davor +{{ step.turnCost.unannouncedPenalty | number: '1.0-0' }} s an
+                            Kreuzungen ohne Ansage
+                          </span>
+                        }
+                        @if (step.turnCost.restrictedAccess) {
+                          <span class="block text-gray-600">
+                            Einfahrt in Anliegerstraße, eigenes Sperrgewicht
+                          </span>
+                        }
+                      </span>
+                      @if (step.distance > 0) {
+                        <span class="shrink-0 text-gray-600"
+                          >{{ step.distance | number: '1.0-0' }} m</span
+                        >
+                      }
+                    </button>
+                  </li>
+                }
+              </ol>
+            </details>
+          </li>
+        }
+      </ol>
+    } @else {
+      <ul class="flex flex-col gap-2">
+        @for (stop of stops(); track stop.id) {
+          <li class="rounded border border-gray-200 p-3">
+            <span class="font-medium">{{ stop.name }}</span>
+            <span class="block text-sm text-gray-600">{{ stop.address }}</span>
+          </li>
+        }
+      </ul>
+    }
+  </aside>
+
+  <main class="min-h-0 flex-1 bg-gray-100">
+    @if (store.token(); as mapboxToken) {
+      <app-map-view
+        class="h-full"
+        [token]="mapboxToken"
+        [stops]="stops()"
+        [route]="store.route()"
+        [showTurns]="showTurns()"
+        [focus]="focus()"
+      />
+    } @else if (store.token() === '') {
+      <p class="p-6 text-gray-700">
+        Kein Mapbox-Token gesetzt. Trage <code>MAPBOX_TOKEN</code> in die Datei
+        <code>.env</code> ein und starte die Container mit <code>docker compose up -d</code> neu.
+      </p>
+    }
+  </main>
+</div>

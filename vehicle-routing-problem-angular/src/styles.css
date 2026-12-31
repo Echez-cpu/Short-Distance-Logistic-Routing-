@@ -1,0 +1,79 @@
+/* You can add global styles to this file, and also import other style files */
+
+@import 'tailwindcss';
+
+/* Die Marker erzeugt mapbox-gl außerhalb von Angular, daher global. */
+.stop-marker {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #1d4ed8;
+  color: white;
+  font:
+    600 13px system-ui,
+    sans-serif;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 40%);
+  cursor: pointer;
+}
+
+.stop-marker-depot {
+  background: #111827;
+}
+
+.turn-badge {
+  margin-right: 4px;
+  border-radius: 4px;
+  padding: 1px 6px;
+  color: white;
+  font-weight: 600;
+}
+
+.turn-left {
+  background: #b91c1c;
+}
+
+.turn-right {
+  background: #15803d;
+}
+
+.turn-uturn {
+  background: #7e22ce;
+}
+
+.turn-text-left {
+  color: #b91c1c;
+}
+
+.turn-text-right {
+  color: #15803d;
+}
+
+.turn-text-uturn {
+  color: #7e22ce;
+}
+
+/* filter statt opacity, weil mapbox-gl die opacity der Marker selbst setzt. */
+.stop-marker-done {
+  filter: grayscale(0.7) opacity(0.5);
+}
+
+.vehicle-marker {
+  z-index: 1;
+  border: 2px solid white;
+  border-radius: 8px;
+  padding: 3px 7px;
+  color: white;
+  font:
+    700 15px system-ui,
+    sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 50%);
+  cursor: pointer;
+}
+
+.marker-dimmed {
+  filter: opacity(0.25);
+}

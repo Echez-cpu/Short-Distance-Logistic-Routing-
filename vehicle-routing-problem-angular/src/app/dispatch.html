@@ -1,0 +1,142 @@
+<div class="flex h-full flex-col md:flex-row">
+  <aside
+    class="flex max-h-[55vh] w-full flex-col gap-4 overflow-y-auto border-r border-gray-200 p-5 md:max-h-none md:w-96"
+  >
+    <header>
+      <h1 class="text-xl font-semibold">Disposition</h1>
+      <p class="mt-1 text-sm text-gray-600">
+        Verteilt die importierten Adressen auf {{ vehicleCount }} Fahrzeuge. Die erste Adresse ist
+        das Depot.
+        <a class="text-blue-700 underline" href="beispiel-6-touren.csv" download>Beispieldatei</a>
+      </p>
+    </header>
+
+    <app-import-panel />
+
+    @if (!store.addresses().length) {
+      <button
+        type="button"
+        class="rounded border border-blue-700 px-4 py-2 font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+        [disabled]="!!store.busy()"
+        (click)="store.importExample()"
+      >
+        {{ vehicleCount }} Beispieltouren laden
+      </button>
+    }
+
+    @if (vehicles().length) {
+      <section class="rounded bg-gray-50 p-3 text-sm" aria-label="Simulation">
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            class="w-24 rounded bg-blue-700 px-3 py-1.5 font-medium text-white hover:bg-blue-800"
+            (click)="togglePlay()"
+          >
+            {{ playing() ? 'Pause' : 'Starten' }}
+          </button>
+          <button
+            type="button"
+            class="rounded border border-gray-300 bg-white px-3 py-1.5 hover:bg-gray-100"
+            (click)="reset()"
+          >
+            Zurücksetzen
+          </button>
+          <span class="ml-auto text-lg font-semibold tabular-nums">{{ clock(time()) }}</span>
+        </div>
+        <input
+          class="mt-3 w-full"
+          type="range"
+          aria-label="Uhrzeit der Simulation"
+          min="0"
+          step="1"
+          [max]="end()"
+          [value]="time()"
+          [attr.aria-valuetext]="clock(time())"
+          (input)="time.set($any($event.target).valueAsNumber)"
+        />
+        <label class="mt-2 flex items-center gap-2">
+          Tempo
+          <select
+            class="rounded border border-gray-300 bg-white px-2 py-1"
+            (change)="speed.set(+$any($event.target).value)"
+          >
+            @for (option of speeds; track option) {
+              <option [value]="option" [selected]="option === speed()">{{ option }}×</option>
+            }
+          </select>
+        </label>
+        <p class="mt-2 text-gray-600">
+          Start um {{ clock(0) }} Uhr, {{ serviceMinutes }} Min. Standzeit pro Stopp.
+        </p>
+      </section>
+
+      <ul class="flex flex-col gap-2">
+        @for (tour of vehicles(); track tour.vehicle) {
+          <li
+            class="rounded border border-l-8 border-gray-200"
+            [style.border-left-color]="tour.color"
+          >
+            <button
+              type="button"
+              class="w-full p-3 text-left hover:bg-gray-50"
+              [attr.aria-expanded]="selected() === tour.vehicle"
+              (click)="toggleSelected(tour.vehicle)"
+            >
+              <span class="flex justify-between gap-2">
+                <span class="font-medium">Fahrzeug {{ tour.vehicle }}</span>
+                <span class="text-sm text-gray-600 tabular-nums"
+                  >{{ tour.done }}/{{ tour.stops.length }} Stopps</span
+                >
+              </span>
+              <span class="block text-sm text-gray-600">{{ tour.status }}</span>
+              <span class="block text-sm text-gray-600">
+                {{ tour.distance / 1000 | number: '1.1-1' }} km, zurück um {{ clock(tour.end) }}
+              </span>
+              <span class="mt-2 block h-1.5 overflow-hidden rounded bg-gray-200">
+                <span
+                  class="block h-full"
+                  [style.background]="tour.color"
+                  [style.width.%]="tour.percent"
+                ></span>
+              </span>
+            </button>
+            @if (selected() === tour.vehicle) {
+              <ol class="border-t border-gray-200 px-3 py-2 text-sm">
+                @for (stop of tour.stops; track stop.id) {
+                  <li class="flex justify-between gap-3 py-1">
+                    <span [class.text-gray-500]="time() >= stop.departure">
+                      {{ stop.label }}. {{ stop.name }}
+                      @if (time() >= stop.departure) {
+                        <span aria-label="erledigt">✓</span>
+                      }
+                    </span>
+                    <span class="text-gray-600 tabular-nums">{{ clock(stop.arrival) }}</span>
+                  </li>
+                }
+              </ol>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </aside>
+
+  <main class="min-h-0 flex-1 bg-gray-100">
+    @if (store.token(); as mapboxToken) {
+      <app-fleet-map
+        class="h-full"
+        [token]="mapboxToken"
+        [depot]="depot()"
+        [tours]="tours()"
+        [time]="time()"
+        [selected]="selected()"
+        (vehicleClick)="toggleSelected($event)"
+      />
+    } @else if (store.token() === '') {
+      <p class="p-6 text-gray-700">
+        Kein Mapbox-Token gesetzt. Trage <code>MAPBOX_TOKEN</code> in die Datei
+        <code>.env</code> ein und starte die Container mit <code>docker compose up -d</code> neu.
+      </p>
+    }
+  </main>
+</div>

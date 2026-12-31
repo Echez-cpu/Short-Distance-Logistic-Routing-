@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: vehicle-routing-problem
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:logistics}
+    username: ${POSTGRES_USER:logistics}
+    password: ${POSTGRES_PASSWORD:logistics}
+  jpa:
+    open-in-view: false
+  mvc:
+    problemdetails:
+      enabled: true
+  servlet:
+    multipart:
+      max-file-size: 1MB
+  http:
+    clients:
+      connect-timeout: 5s
+      read-timeout: 30s
+
+app:
+  # Geht an den Browser und muss deshalb ein öffentlicher Token (pk.) sein.
+  mapbox-token: ${MAPBOX_TOKEN:}
+  # Bleibt im Backend. Darf keine URL-Beschränkung haben, weil Server keinen passenden Referer senden.
+  mapbox-geocoding-token: ${MAPBOX_GEOCODING_TOKEN:${MAPBOX_TOKEN:}}
+  mapbox-url: ${MAPBOX_URL:https://api.mapbox.com}
+  osrm-url: ${OSRM_URL:http://localhost:5001}
+  vroom-url: ${VROOM_URL:http://localhost:3000}

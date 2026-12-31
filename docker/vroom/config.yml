@@ -1,0 +1,23 @@
+# vroom-express, siehe https://github.com/VROOM-Project/vroom-express/blob/master/config.yml
+cliArgs:
+  geometry: false
+  planmode: false
+  threads: 8
+  # 3 statt 5: hält NFR-01 ein (500 Stopps < 10 s) bei nur wenig längeren Touren.
+  explore: 3
+  limit: '1mb'
+  logdir: '..'
+  logsize: '100M'
+  maxlocations: 1000
+  maxvehicles: 200
+  override: ['c', 'g', 'l', 't', 'x']
+  path: ''
+  port: 3000
+  router: 'osrm'
+  timeout: 300000
+  baseurl: '/'
+routingServers:
+  osrm:
+    car:
+      host: 'osrm'
+      port: '5000'
